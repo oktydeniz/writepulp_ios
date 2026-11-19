@@ -84,11 +84,15 @@ final class AppPreferences {
         isInspirationBoxEnabled = enabled
     }
 
-    /// Stable index in [0, total) that advances by one each (UTC) day, starting from the first call.
-    func inspirationBoxTodayIndex(total: Int) -> Int {
+    /// Stable index in [0, total) that advances by one each (UTC) day - same rule as web and Android.
+    /// Signed-in users count from the day their account was created (new account = #1, same item on
+    /// every device); guests from the first day this device showed the box.
+    func inspirationBoxTodayIndex(total: Int, signupDay: Int? = nil) -> Int {
         let today = Int(Date().timeIntervalSince1970 / 86_400)
         let startDay: Int
-        if let stored = defaults.object(forKey: Key.inspirationBoxStartDay) as? Int {
+        if let signupDay {
+            startDay = signupDay
+        } else if let stored = defaults.object(forKey: Key.inspirationBoxStartDay) as? Int {
             startDay = stored
         } else {
             defaults.set(today, forKey: Key.inspirationBoxStartDay)

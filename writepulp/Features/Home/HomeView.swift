@@ -58,7 +58,7 @@ struct HomeView: View {
                 }
 
                 if isSignedIn, model.showsInspiration {
-                    InspirationBoxCard(index: model.inspirationIndex) {
+                    InspirationBoxCard(index: model.inspirationIndex(signupDay: session.isLoggedIn ? session.signupDay : nil)) {
                         withAnimation { model.dismissInspiration() }
                     }
                     .padding(.horizontal, 16)

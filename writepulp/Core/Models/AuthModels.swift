@@ -22,4 +22,6 @@ struct UserDto: Codable, Equatable {
     let role: String
     /// false for Apple/Google accounts that never set a password; nil from older responses.
     var hasPassword: Bool? = nil
+    /// UTC day (days since 1970-01-01) the account was created; the inspiration box counts from it.
+    var signupDay: Int? = nil
 }

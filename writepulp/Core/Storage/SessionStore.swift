@@ -25,6 +25,7 @@ final class SessionStore {
         static let role = "user_role"
         static let avatar = "user_avatar"
         static let hasPassword = "user_has_password"
+        static let signupDay = "user_signup_day"
         static let isLoggedIn = "is_logged_in"
         static let isLoggedInAsGuest = "is_logged_in_guest"
         static let deviceToken = "device_token"
@@ -45,6 +46,8 @@ final class SessionStore {
     private(set) var avatar: String?
     /// false for Apple/Google accounts without a password (sessions saved before this: true).
     private(set) var hasPassword = true
+    /// Day the account was created (nil for guests and sessions saved before it was sent).
+    private(set) var signupDay: Int?
     private(set) var isLoggedIn = false
     private(set) var isLoggedInAsGuest = false
     private(set) var deviceToken: String?
@@ -71,6 +74,7 @@ final class SessionStore {
         role = defaults.string(forKey: Key.role)
         avatar = defaults.string(forKey: Key.avatar)
         hasPassword = defaults.object(forKey: Key.hasPassword) as? Bool ?? true
+        signupDay = defaults.object(forKey: Key.signupDay) as? Int
         isLoggedIn = defaults.bool(forKey: Key.isLoggedIn)
         isLoggedInAsGuest = defaults.bool(forKey: Key.isLoggedInAsGuest)
         deviceToken = defaults.string(forKey: Key.deviceToken)
@@ -90,7 +94,8 @@ final class SessionStore {
                 fullName: fullName ?? "",
                 avatarImg: avatar,
                 role: role ?? "",
-                hasPassword: hasPassword
+                hasPassword: hasPassword,
+                signupDay: signupDay
             )
         )
     }
@@ -115,6 +120,7 @@ final class SessionStore {
         set(data.user.avatarImg ?? "", Key.avatar, \.avatar)
         set(data.user.role, Key.role, \.role)
         set(data.user.hasPassword ?? true, Key.hasPassword, \.hasPassword)
+        set(data.user.signupDay, Key.signupDay, \.signupDay)
         set(true, Key.isLoggedIn, \.isLoggedIn)
         set(false, Key.isLoggedInAsGuest, \.isLoggedInAsGuest)
     }
@@ -163,6 +169,7 @@ final class SessionStore {
         set(nil, Key.fullName, \.fullName)
         set(nil, Key.avatar, \.avatar)
         set(true, Key.hasPassword, \.hasPassword)
+        set(nil, Key.signupDay, \.signupDay)
         set(nil, Key.deviceToken, \.deviceToken)
         set(false, Key.isLoggedIn, \.isLoggedIn)
         set(false, Key.isLoggedInAsGuest, \.isLoggedInAsGuest)
@@ -175,6 +182,11 @@ final class SessionStore {
     // MARK: - Helpers
 
     private func set(_ value: String?, _ key: String, _ property: ReferenceWritableKeyPath<SessionStore, String?>) {
+        defaults.set(value, forKey: key)
+        self[keyPath: property] = value
+    }
+
+    private func set(_ value: Int?, _ key: String, _ property: ReferenceWritableKeyPath<SessionStore, Int?>) {
         defaults.set(value, forKey: key)
         self[keyPath: property] = value
     }

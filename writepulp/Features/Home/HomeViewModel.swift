@@ -14,7 +14,6 @@ final class HomeViewModel {
     private(set) var isLoading = false
     private(set) var errorMessage: String?
     private(set) var isInspirationDismissed = false
-    let inspirationIndex: Int
 
     private let service: HomeService
     private let preferences: AppPreferences
@@ -22,7 +21,10 @@ final class HomeViewModel {
     init(service: HomeService, preferences: AppPreferences) {
         self.service = service
         self.preferences = preferences
-        inspirationIndex = preferences.inspirationBoxTodayIndex(total: InspirationItem.total)
+    }
+
+    func inspirationIndex(signupDay: Int?) -> Int {
+        preferences.inspirationBoxTodayIndex(total: InspirationItem.total, signupDay: signupDay)
     }
 
     var showsInspiration: Bool { preferences.isInspirationBoxEnabled && !isInspirationDismissed }
