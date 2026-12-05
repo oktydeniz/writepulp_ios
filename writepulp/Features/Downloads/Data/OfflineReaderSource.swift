@@ -21,6 +21,7 @@ extension DownloadStore: OfflineReaderSource {
         guard !sections.isEmpty else { return nil }
         let progress = self.progress(publicationId: publicationId)
         return ReaderChaptersList(
+            earnsCoins: publication.earnsCoinsOffline,
             offlineChapters: sections.map { section in
                 ReaderChapterSummary(
                     id: section.id,
@@ -47,6 +48,7 @@ extension DownloadStore: OfflineReaderSource {
               let body = localizedBody(publicationId: publicationId, section: section) else { return nil }
 
         return ReaderChapter(
+            earnsCoins: publication.earnsCoinsOffline,
             offlineId: section.id,
             title: section.title,
             body: body,
@@ -67,6 +69,7 @@ extension DownloadStore: OfflineReaderSource {
         let file = { (name: String?) in name.map { self.mediaURL(publicationId: publicationId, file: $0).absoluteString } }
 
         return ReaderArticle(
+            earnsCoins: publication.earnsCoinsOffline,
             offlineId: section.id,
             title: section.title,
             body: body,
@@ -136,10 +139,12 @@ extension ReaderChapterSummary {
 }
 
 extension ReaderChaptersList {
-    init(offlineChapters chapters: [ReaderChapterSummary]) {
+    /// earnsCoins: what the copy was saved with, so offline reading is recorded for coins the
+    /// same way online reading would earn them.
+    init(earnsCoins: Bool, offlineChapters chapters: [ReaderChapterSummary]) {
         self.chapters = chapters
         totalChapters = chapters.count
-        isInLibrary = false
+        isInLibrary = earnsCoins
         libraryItemType = nil
         isOwner = false
         hasFreeAccess = true
@@ -148,6 +153,7 @@ extension ReaderChaptersList {
 
 extension ReaderChapter {
     init(
+        earnsCoins: Bool,
         offlineId id: String, title: String, body: String, order: Int, userProgress: Double?,
         totalChapters: Int, subtitle: String?, coverImg: String?, pageType: SectionPageType, heroColor: String?
     ) {
@@ -158,7 +164,7 @@ extension ReaderChapter {
         isFree = true
         self.userProgress = userProgress
         self.totalChapters = totalChapters
-        isInLibrary = false
+        isInLibrary = earnsCoins
         isOwner = false
         hasFreeAccess = true
         self.subtitle = subtitle
@@ -169,14 +175,14 @@ extension ReaderChapter {
 }
 
 extension ReaderArticle {
-    init(offlineId id: String, title: String, body: String, userProgress: Double?, publication: ReaderPublicationSummary) {
+    init(earnsCoins: Bool, offlineId id: String, title: String, body: String, userProgress: Double?, publication: ReaderPublicationSummary) {
         self.id = id
         self.title = title
         self.body = body
         self.userProgress = userProgress
         isOwner = false
         hasFreeAccess = true
-        isInLibrary = false
+        isInLibrary = earnsCoins
         isBookmarked = false
         reaction = nil
         self.publication = publication

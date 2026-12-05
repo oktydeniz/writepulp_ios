@@ -53,6 +53,10 @@ enum ReaderAPI {
         Endpoint(path: "reading/stop/\(sessionId)", method: .post)
     }
 
+    static func offlineSync(_ request: OfflineSyncRequest) -> Endpoint<OfflineSyncResponse> {
+        Endpoint(path: "reading/offline-sync", method: .post, body: request)
+    }
+
     static func toggleBookmark(publicationId: String) -> Endpoint<EmptyResponse> {
         Endpoint(path: "collections/\(publicationId)/toggle-bookmark", method: .patch)
     }
@@ -100,6 +104,9 @@ final class ReaderService {
     private let session: SessionStore
     private let pendingProgress: PendingProgressStore
     private let offline: OfflineReaderSource?
+    /// Reading time recorded while offline, waiting to be paid; see ReadingSessionTracker.
+    let offlineReading: OfflineReadingRecorder
+    private var isSyncingOfflineReading = false
 
     nonisolated init(
         api: APIClient,
@@ -111,6 +118,7 @@ final class ReaderService {
         self.session = session
         self.offline = offline
         pendingProgress = PendingProgressStore(defaults: defaults)
+        offlineReading = OfflineReadingRecorder(defaults: defaults)
     }
 
     var isSignedIn: Bool { session.isLoggedIn }
@@ -194,8 +202,10 @@ final class ReaderService {
         }
     }
 
+    /// Sends what was recorded offline: progress, then reading time for coins.
     func syncPendingProgress() async {
         guard isSignedIn, let userId = currentUserId else { return }
+        defer { Task { await syncOfflineReading() } }
         for entry in pendingProgress.entries(for: userId) {
             do {
                 _ = try await api.send(ReaderAPI.progress(
@@ -209,6 +219,44 @@ final class ReaderService {
             } catch {
                 pendingProgress.remove(sectionId: entry.sectionId, ifAtMost: entry.percent)
             }
+        }
+    }
+
+    // MARK: Offline reading
+
+    /// Sends the stretches read offline; the backend pays them or says why not. Every stretch it
+    /// answers for is removed: the answer is final, resending changes nothing.
+    func syncOfflineReading() async {
+        guard isSignedIn, let userId = currentUserId, !isSyncingOfflineReading else { return }
+        isSyncingOfflineReading = true
+        defer { isSyncingOfflineReading = false }
+
+        var paid = 0
+        var expired = false
+        defer { announceOfflineSync(paid: paid, expired: expired) }
+        while true {
+            let batch = offlineReading.pending(for: userId, limit: 200)
+            if batch.isEmpty { return }
+            do {
+                let response = try await api.send(ReaderAPI.offlineSync(OfflineSyncRequest(segments: batch.map(OfflineSegmentRequest.init))))
+                paid += response.coinsAwarded
+                expired = expired || response.segments.contains { $0.reason == "TOO_OLD" }
+            } catch let error as APIError where error.isRetryable || error.requiresSignIn {
+                return
+            } catch APIError.sessionExpired, APIError.cancelled {
+                return
+            } catch {
+                // The request itself was rejected; resending won't change that.
+            }
+            offlineReading.remove(ids: batch.map(\.id))
+        }
+    }
+
+    private func announceOfflineSync(paid: Int, expired: Bool) {
+        if paid > 0 {
+            offlineReading.syncMessage = String(format: String(localized: "offline_reading_synced"), paid)
+        } else if expired {
+            offlineReading.syncMessage = String(localized: "offline_reading_expired")
         }
     }
 
@@ -296,6 +344,50 @@ extension APIError {
         default: return false
         }
     }
+}
+
+/// Mirrors backend's OfflineSyncRequest (features/coin/dto/OfflineSyncRequest.kt).
+struct OfflineSyncRequest: Encodable {
+    let segments: [OfflineSegmentRequest]
+}
+
+struct OfflineSegmentRequest: Encodable {
+    let segmentId: String
+    let publicationId: String
+    let sectionId: String
+    let startedAt: String
+    let endedAt: String
+    let foregroundSeconds: Int
+    let minProgress: Double
+    let maxProgress: Double
+    let interactions: Int
+
+    init(_ segment: OfflineReadingRecorder.Segment) {
+        let iso = ISO8601DateFormatter()
+        segmentId = segment.id
+        publicationId = segment.publicationId
+        sectionId = segment.sectionId
+        startedAt = iso.string(from: segment.startedAt)
+        endedAt = iso.string(from: segment.endedAt)
+        foregroundSeconds = segment.foregroundSeconds
+        minProgress = segment.minProgress
+        maxProgress = segment.maxProgress
+        interactions = segment.interactions
+    }
+}
+
+/// Mirrors backend's OfflineSyncResponse. reason says why less (or nothing) was paid, e.g. TOO_OLD.
+struct OfflineSyncResponse: Decodable {
+    struct Segment: Decodable {
+        let segmentId: String
+        let result: String
+        let coinsAwarded: Int
+        let reason: String?
+    }
+
+    let segments: [Segment]
+    let coinsAwarded: Int
+    let dailyTotal: Int
 }
 
 /// Progress that couldn't be sent yet, per section; keeps the highest percent and its read time.

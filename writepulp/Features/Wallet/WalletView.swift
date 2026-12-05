@@ -119,6 +119,10 @@ struct WalletView: View {
                 Text("wallet_read_articles_desc")
                     .font(.system(size: 12))
                     .foregroundStyle(AppColors.onSurfaceVariant)
+                Text("wallet_offline_reading_desc")
+                    .font(.system(size: 12))
+                    .foregroundStyle(AppColors.onSurfaceVariant)
+                    .padding(.top, 2)
             }
             Spacer(minLength: 0)
         }

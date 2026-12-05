@@ -35,6 +35,7 @@ struct ArticleReaderView: View {
             .overlay(alignment: .bottomTrailing) {
                 BackToTopButton(state: scroll, theme: style.theme)
             }
+            .readerOfflineCoinsNote(isVisible: model.isRecordingOffline, theme: style.theme)
             .readerChrome(theme: style.theme, pause: model.pauseSession, resume: model.resumeSession)
             .toolbar { toolbar }
             .sheet(isPresented: $isShowingSettings) { ReaderSettingsSheet() }
@@ -250,7 +251,7 @@ private struct ArticleHeader: View {
                 }
             }
             Spacer(minLength: 8)
-            // Nothing is earned offline, including downloaded copies.
+            // Online only; offline, the note under the navigation bar says coins come once synced.
             if isSignedIn, article.earnsCoins, network.isOnline {
                 Label("article_coins_while_reading", systemImage: "bitcoinsign.circle.fill")
                     .font(.system(size: 11))

@@ -23,6 +23,12 @@ struct DownloadedPublication: Codable, Identifiable, Hashable {
     let coverFile: String?
     let sections: [DownloadedSection]
     let downloadedAt: Date
+    /// Reading this copy offline earns coins once synced: it was in the downloader's library and
+    /// isn't their own or a work they help write. The backend checks again on sync. Missing in
+    /// copies saved before this existed; someone else's work most likely came from the library.
+    var earnsCoins: Bool?
+
+    var earnsCoinsOffline: Bool { earnsCoins ?? (ownerId != author.uuid) }
 
     /// False when some sections failed; the rest is still readable.
     var isComplete: Bool { sections.allSatisfy(\.isDownloaded) }

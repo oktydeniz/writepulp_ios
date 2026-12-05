@@ -105,11 +105,15 @@ final class MagazineReaderViewModel {
     }
 
     func recordProgress(_ percent: Double, pageId: String) {
+        if pageId == currentSummary?.id { session.onProgress(percent) }
         guard pageId == currentSummary?.id, let page = pages[pageId]?.content,
               !page.isOwner, !asEditor, page.isAccessible, throttle.shouldSend(percent) else { return }
         let service = service
         Task { await service.recordProgress(publicationId: publicationId, sectionId: pageId, percent: percent) }
     }
+
+    /// Reading offline content that will earn coins once synced; the reader shows a note.
+    var isRecordingOffline: Bool { service.offlineReading.isRecording }
 
     func pauseSession() { session.pause() }
     func resumeSession() { session.resume() }

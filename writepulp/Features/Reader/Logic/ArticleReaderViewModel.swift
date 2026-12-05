@@ -82,10 +82,14 @@ final class ArticleReaderViewModel {
     }
 
     func recordProgress(_ percent: Double) {
+        session.onProgress(percent)
         guard let article, !article.isOwner, !asEditor, throttle.shouldSend(percent) else { return }
         let service = service
         Task { await service.recordProgress(publicationId: publicationId, sectionId: article.id, percent: percent) }
     }
+
+    /// Reading offline content that will earn coins once synced; the reader shows a note.
+    var isRecordingOffline: Bool { service.offlineReading.isRecording }
 
     func pauseSession() { session.pause() }
     func resumeSession() { session.resume() }

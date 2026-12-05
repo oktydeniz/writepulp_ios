@@ -38,6 +38,24 @@ extension View {
     }
 }
 
+extension View {
+    /// Under the navigation bar while reading offline content that earns coins: the time is saved
+    /// on the device and turns into coins once synced, if that happens within 7 days.
+    func readerOfflineCoinsNote(isVisible: Bool, theme: ReaderTheme) -> some View {
+        safeAreaInset(edge: .top, spacing: 0) {
+            if isVisible {
+                Label("reader_offline_coins_note", systemImage: "icloud.slash")
+                    .font(.system(size: 12))
+                    .foregroundStyle(theme.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
+                    .background(theme.accent.opacity(0.25))
+            }
+        }
+    }
+}
+
 struct ReaderToolbarIcon: View {
     let systemName: String
 

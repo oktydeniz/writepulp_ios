@@ -28,6 +28,7 @@ struct BookReaderView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if model.chapter != nil { bottomBar(style.theme) }
             }
+            .readerOfflineCoinsNote(isVisible: model.isRecordingOffline, theme: style.theme)
             .readerChrome(theme: style.theme, pause: model.pauseSession, resume: model.resumeSession)
             .toolbar {
                 ToolbarItem(placement: .principal) {

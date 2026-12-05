@@ -66,7 +66,8 @@ struct Downloader {
             author: .init(uuid: detail.author.uuid, name: detail.author.fullName, avatarFile: await avatar),
             coverFile: await cover,
             sections: sections,
-            downloadedAt: Date()
+            downloadedAt: Date(),
+            earnsCoins: detail.libraryItem != nil && !detail.canManage
         )
         do {
             try await store.commit(draft, manifest: manifest)

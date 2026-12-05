@@ -11143,6 +11143,40 @@
         }
       }
     },
+    "offline_reading_expired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some offline reading was older than 7 days and didn't earn coins."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bazı çevrimdışı okumalar 7 günden eski olduğu için jeton kazandırmadı."
+          }
+        }
+      }
+    },
+    "offline_reading_synced" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You earned %d coins from reading offline."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çevrimdışı okumandan %d jeton kazandın."
+          }
+        }
+      }
+    },
     "ok" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12397,6 +12431,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sonraki"
+          }
+        }
+      }
+    },
+    "reader_offline_coins_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading offline: this turns into coins when you're back online within 7 days."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çevrimdışı okuyorsun: bu okuma, 7 gün içinde internete bağlandığında jetona dönüşür."
           }
         }
       }
@@ -16392,6 +16443,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Henüz işlem yok"
+          }
+        }
+      }
+    },
+    "wallet_offline_reading_desc" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading offline counts too: it turns into coins when you go online within 7 days, under the same daily limit."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çevrimdışı okuman da sayılır: 7 gün içinde internete bağlandığında, aynı günlük limitle jetona dönüşür."
           }
         }
       }

@@ -24,6 +24,7 @@ struct MagazineReaderView: View {
         let style = preferences.style(colorScheme: colorScheme)
         content(style)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .readerOfflineCoinsNote(isVisible: model.isRecordingOffline, theme: style.theme)
             .readerChrome(theme: style.theme, pause: model.pauseSession, resume: model.resumeSession)
             .toolbar {
                 ToolbarItem(placement: .principal) {

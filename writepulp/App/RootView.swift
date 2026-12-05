@@ -62,7 +62,16 @@ struct RootView: View {
         }
         .task {
             PushNotifications.shared.configure(api: dependencies.apiClient, session: dependencies.storage.session)
+            await dependencies.readerService.syncPendingProgress()
         }
+        // Progress and reading time recorded offline go out as soon as there's a connection.
+        .onChange(of: dependencies.networkMonitor.isOnline) { _, isOnline in
+            if isOnline { Task { await dependencies.readerService.syncPendingProgress() } }
+        }
+        .toast(Binding(
+            get: { dependencies.readerService.offlineReading.syncMessage },
+            set: { dependencies.readerService.offlineReading.syncMessage = $0 }
+        ))
         .onChange(of: session.didSessionExpire) { _, didExpire in
             if didExpire { Task { await PushNotifications.shared.forgetToken() } }
         }
