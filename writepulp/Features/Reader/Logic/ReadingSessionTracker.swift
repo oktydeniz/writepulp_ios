@@ -17,6 +17,8 @@ import Observation
 final class ReadingSessionTracker {
     private static let interval: Duration = .seconds(30)
     private static let dailyMaxCoins = 60
+    /// Backend's READING_SESSION_INACTIVE: the session was ended by one started on another device.
+    private static let sessionTakenOver = 16400
 
     private let service: ReaderService
     private var recorder: OfflineReadingRecorder { service.offlineReading }
@@ -91,9 +93,13 @@ final class ReadingSessionTracker {
                     let response = try await service.heartbeat(sessionId: id, sectionId: sectionId, elapsedSeconds: elapsed)
                     anchor = Date()
                     if let total = response.dailyTotal, total >= Self.dailyMaxCoins { return }
+                } catch let error as APIError where error.businessCode == Self.sessionTakenOver {
+                    // Reading started on another device: the last device opened is the one that
+                    // earns (one session per reader), so this one stops instead of taking it back.
+                    sessionId = nil
+                    return
                 } catch {
-                    // The connection dropped, or the backend ended this session because one was
-                    // started elsewhere (it keeps one per user). Either way a new one is started right
+                    // The connection dropped or the server failed. A new session is started right
                     // away; the old one is left as is, never stopped, so its unpaid gap can't be paid
                     // on top of an offline stretch.
                     currentId = nil
