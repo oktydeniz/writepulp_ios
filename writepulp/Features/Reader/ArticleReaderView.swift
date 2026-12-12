@@ -104,9 +104,9 @@ struct ArticleReaderView: View {
     private func footer(_ article: ReaderArticle, theme: ReaderTheme) -> some View {
         VStack(alignment: .leading, spacing: 24) {
             if let reactions = model.reactions {
-                ReactionsBar(model: reactions, theme: theme) { action in
+                ReactionsBar(model: reactions, theme: theme, requireSignIn: { action in
                     requireSignIn("article_login_to_save", action)
-                }
+                }, readOnly: article.isOwner)
             }
 
             HStack(spacing: 12) {
@@ -226,6 +226,7 @@ private struct ArticleHeader: View {
                 Text(summary)
                     .font(.system(size: 17))
                     .foregroundStyle(theme.text.opacity(0.85))
+                    .lineLimit(4) // A long description is cut at a few lines, as on the web.
                     .padding(.top, 10)
             }
 

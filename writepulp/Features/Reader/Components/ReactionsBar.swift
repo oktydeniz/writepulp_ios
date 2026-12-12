@@ -11,6 +11,8 @@ struct ReactionsBar: View {
     let theme: ReaderTheme
     /// Runs the action when signed in, otherwise asks the user to sign in.
     let requireSignIn: (@escaping () -> Void) -> Void
+    /// The author sees the counts of their own work but can't react to it.
+    var readOnly = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -61,6 +63,7 @@ struct ReactionsBar: View {
             }
         }
         .buttonStyle(PressableButtonStyle())
+        .disabled(readOnly)
         .animation(.easeOut(duration: 0.15), value: isActive)
         .accessibilityLabel(Text(type.title))
         .accessibilityValue(Text(verbatim: "\(count)"))

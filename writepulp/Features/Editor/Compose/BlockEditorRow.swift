@@ -202,7 +202,8 @@ struct BlockEditorRow: View {
                 .padding(.top, 2)
             text(placeholder: "editor_hint_info")
         }
-        .padding(12)
+        // The block's padding adds to the box's own room, as in the readers.
+        .padding(12 + max(0, CGFloat(block.styleNumber("contentPadding") ?? 0)))
         .background(
             customBackground ?? AppColors.primary.opacity(0.12),
             in: RoundedRectangle(cornerRadius: 10)

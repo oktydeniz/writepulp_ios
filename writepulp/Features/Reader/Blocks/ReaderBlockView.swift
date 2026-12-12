@@ -95,15 +95,18 @@ struct ReaderBlockView: View {
     // MARK: - Blocks
 
     private var header: some View {
-        let scale: CGFloat = switch block.properties.level ?? 2 {
-        case 1: 2.0
-        case 2: 1.6
-        case 3: 1.3
-        case 4: 1.15
-        case 5: 1.05
-        default: 1
+        // The editors store each level's size in fontSize (H2 = 32px), so it is used as is, like the web
+        // reader; scaling it by the level again made headers twice too big. Old blocks without one fall
+        // back to the level's size.
+        let levelPx = switch block.properties.level ?? 2 {
+        case 1: 36
+        case 2: 32
+        case 3: 28
+        case 4: 24
+        case 5: 20
+        default: 16
         }
-        let headerSize = size * scale
+        let headerSize = style.size(for: block.styles.fontSize ?? "\(levelPx)px")
         return Text(InlineMarkup.attributed(block.content, base: base(size: headerSize, weight: .bold)))
             .lineSpacing(style.lineSpacing(for: headerSize, multiplier: style.lineHeight * 0.85))
             .multilineTextAlignment(TextAlignmentValue.text(alignment))
@@ -195,11 +198,16 @@ struct ReaderBlockView: View {
         .padding(.vertical, 8)
     }
 
+    /// Same box as the web reader: own or accent-tinted background, 12/16 of room plus the block's padding.
     private var infoBox: some View {
-        formatted(block.content, base: base())
-            .padding(12)
+        let extra = max(0, CGFloat(EditableBlock.number(block.styles.contentPadding) ?? 0))
+        let own = style.background(block.styles.backgroundColor)
+        let hasOwn = !(block.styles.backgroundColor ?? "").isEmpty && !(block.styles.backgroundColor ?? "").hasPrefix("theme:")
+        return formatted(block.content, base: base())
+            .padding(.horizontal, 16 + extra)
+            .padding(.vertical, 12 + extra)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(style.background(block.styles.backgroundColor), in: RoundedRectangle(cornerRadius: 8))
+            .background(hasOwn ? own : style.theme.accent.opacity(0.18), in: RoundedRectangle(cornerRadius: 8))
             .overlay { RoundedRectangle(cornerRadius: 8).stroke(style.theme.accent) }
             .padding(.vertical, 8)
     }

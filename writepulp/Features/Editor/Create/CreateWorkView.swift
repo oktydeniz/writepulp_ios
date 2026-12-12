@@ -73,8 +73,10 @@ struct CreateWorkView: View {
                             .foregroundStyle(AppColors.onSurfaceVariant)
                     }
                 }
-                TextField("editor_work_tags_hint", text: $model.tags)
+                TextField("editor_work_tags_hint", text: $model.tags, axis: .vertical)
+                    .lineLimit(1...4)
                     .textInputAutocapitalization(.never)
+                WorkTagsNote(raw: model.tags)
             } header: {
                 Text("editor_work_discovery")
             } footer: {
