@@ -5,12 +5,50 @@
 
 import UIKit
 import Observation
+import SwiftUI
+
+/// Limits of a work's description and tags; the backend (PublicationLimits.kt), web and Android use the same.
+enum WorkTags {
+    static let summaryLimit = 2000
+    static let limit = 15
+    static let lengthLimit = 30
+
+    /// Comma-separated input as tags: trimmed, blanks dropped, repeats removed regardless of case.
+    static func parse(_ raw: String) -> [String] {
+        var seen = Set<String>()
+        return raw.split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+    }
+
+    /// Why the tags cannot be saved, or nil.
+    static func problem(_ tags: [String]) -> LocalizedStringKey? {
+        if tags.count > limit { return "editor_work_tags_too_many \(limit)" }
+        if tags.contains(where: { $0.count > lengthLimit }) { return "editor_work_tag_too_long \(lengthLimit)" }
+        return nil
+    }
+}
+
+/// Under the tags field: how many there are, or what is wrong with them.
+struct WorkTagsNote: View {
+    let raw: String
+
+    var body: some View {
+        let tags = WorkTags.parse(raw)
+        if let problem = WorkTags.problem(tags) {
+            Text(problem).font(.caption).foregroundStyle(.red)
+        } else {
+            Text("editor_work_tag_count \(tags.count) \(WorkTags.limit)")
+                .font(.caption).foregroundStyle(AppColors.onSurfaceVariant)
+        }
+    }
+}
 
 @MainActor
 @Observable
 final class CreateWorkViewModel {
     static let titleLimit = 120
-    static let summaryLimit = 500
+    static let summaryLimit = WorkTags.summaryLimit
     static let categoryLimit = 5
 
     var type: PublicationType
@@ -45,6 +83,7 @@ final class CreateWorkViewModel {
 
     var canSubmit: Bool {
         !trimmedTitle.isEmpty && !trimmedSummary.isEmpty && !categoryIds.isEmpty && !isSaving
+            && WorkTags.problem(WorkTags.parse(tags)) == nil
     }
 
     /// Names of the picked categories, in the order the picker lists them.
@@ -86,7 +125,7 @@ final class CreateWorkViewModel {
                 coverImg: coverPath,
                 ageCategory: ageCategory,
                 copyright: copyright,
-                tags: tags.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty },
+                tags: WorkTags.parse(tags),
                 isSupportedWithAI: isSupportedWithAI,
                 isFree: isFree
             )

@@ -7383,6 +7383,40 @@
         }
       }
     },
+    "editor_work_tag_count %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld tags"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld etiket"
+          }
+        }
+      }
+    },
+    "editor_work_tag_too_long %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tag can be at most %lld characters"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir etiket en fazla %lld karakter olabilir"
+          }
+        }
+      }
+    },
     "editor_work_tags_hint" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7396,6 +7430,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Etiketler (virgülle ayır)"
+          }
+        }
+      }
+    },
+    "editor_work_tags_too_many %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At most %lld tags"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En fazla %lld etiket"
           }
         }
       }

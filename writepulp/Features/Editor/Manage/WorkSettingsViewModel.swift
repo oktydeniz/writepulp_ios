@@ -64,6 +64,7 @@ final class WorkSettingsViewModel {
 
     var canSave: Bool {
         !trimmedTitle.isEmpty && !trimmedSummary.isEmpty && !categoryIds.isEmpty && !isSaving
+            && WorkTags.problem(WorkTags.parse(tags)) == nil
     }
 
     /// Names of the picked categories, in the order the picker lists them.
@@ -133,7 +134,7 @@ final class WorkSettingsViewModel {
                 summary: trimmedSummary,
                 language: language,
                 categoryIds: Array(categoryIds),
-                tags: tags.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty },
+                tags: WorkTags.parse(tags),
                 ageCategory: ageCategory,
                 copyright: copyright,
                 coverImg: path,

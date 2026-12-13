@@ -48,8 +48,9 @@ struct Block: Decodable, Identifiable {
         var fontWeight: String?
         var textAlign: String?
         var color: String?
+        var contentPadding: String?
 
-        enum CodingKeys: String, CodingKey { case backgroundColor, fontSize, fontWeight, textAlign, color }
+        enum CodingKeys: String, CodingKey { case backgroundColor, fontSize, fontWeight, textAlign, color, contentPadding }
 
         init() {}
 
@@ -60,6 +61,7 @@ struct Block: Decodable, Identifiable {
             fontWeight = c.lenientString(.fontWeight)
             textAlign = c.lenientString(.textAlign)
             color = c.lenientString(.color)
+            contentPadding = c.lenientString(.contentPadding)
         }
     }
 
