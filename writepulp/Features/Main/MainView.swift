@@ -22,6 +22,7 @@ struct MainView: View {
     @State private var profileRevision = 0
     /// Set when the signed-in user still has to accept this Terms / Guidelines version.
     @State private var pendingTermsVersion: PendingTerms?
+    @State private var isCheckingTerms = false
 
     private struct PendingTerms: Identifiable {
         let id: String
@@ -33,6 +34,22 @@ struct MainView: View {
     }
 
     private var tabs: [MainTab] { MainTab.tabs(isSignedIn: session.isLoggedIn) }
+
+    /// Asks for the Guidelines when this account has not accepted the current version. A failed
+    /// request is tried twice more a few seconds apart before waiting for the next trigger.
+    private func checkTerms() async {
+        guard session.isLoggedIn, pendingTermsVersion == nil, !isCheckingTerms else { return }
+        isCheckingTerms = true
+        defer { isCheckingTerms = false }
+        for attempt in 0..<3 {
+            if attempt > 0 { try? await Task.sleep(for: .seconds(4)) }
+            guard !Task.isCancelled, session.isLoggedIn else { return }
+            if let status = try? await dependencies.moderationService.termsStatus() {
+                if status.requiresAcceptance { pendingTermsVersion = PendingTerms(id: status.currentVersion) }
+                return
+            }
+        }
+    }
 
     var body: some View {
         ZStack(alignment: .leading) {
@@ -76,11 +93,15 @@ struct MainView: View {
         // Block list for client-side hiding, and the Guidelines gate, per signed-in account.
         .task(id: "\(session.isLoggedIn)-\(session.userId ?? "")") {
             await dependencies.moderationService.refresh()
-            guard session.isLoggedIn,
-                  let status = try? await dependencies.moderationService.termsStatus(),
-                  status.requiresAcceptance
-            else { return }
-            pendingTermsVersion = PendingTerms(id: status.currentVersion)
+            await checkTerms()
+        }
+        // A check that failed (no connection at launch, a slow token refresh) is tried again when the
+        // app comes back to the front or the connection returns, instead of waiting for the next login.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await checkTerms() } }
+        }
+        .onChange(of: dependencies.networkMonitor.isOnline) { _, isOnline in
+            if isOnline { Task { await checkTerms() } }
         }
         .task(id: "\(session.userId ?? "")-\(dependencies.networkMonitor.isOnUnmeteredNetwork)") {
             await dependencies.downloadManager.prepare()
