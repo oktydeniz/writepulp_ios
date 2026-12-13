@@ -14379,13 +14379,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple will ask you to confirm, then WritePulp's access to your Apple ID is removed."
+            "value" : "To confirm, a “Sign in with Apple” window will open. This doesn't sign you in again; it only confirms the deletion. WritePulp's access to your Apple ID is then removed."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple senden onay isteyecek, ardından WritePulp'ın Apple kimliğine erişimi kaldırılacak."
+            "value" : "Silmeyi onaylamak için “Apple ile Giriş Yapın” penceresi açılacak. Bu yeni bir giriş değil, yalnızca onaydır. Ardından WritePulp'ın Apple kimliğine erişimi kaldırılır."
           }
         }
       }
