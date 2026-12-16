@@ -99,6 +99,7 @@ struct MainView: View {
         // app comes back to the front or the connection returns, instead of waiting for the next login.
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await checkTerms() } }
+            if phase == .background { ReaderEventTracker.shared.flush() }
         }
         .onChange(of: dependencies.networkMonitor.isOnline) { _, isOnline in
             if isOnline { Task { await checkTerms() } }

@@ -157,6 +157,9 @@ struct WorkManagerView: View {
             manageRow("editor_team", systemImage: "person.2", value: "\(details.collaborators.count)") {
                 navigator.open(.team(workId: model.workId))
             }
+            manageRow("work_stats_title", systemImage: "chart.bar") {
+                navigator.open(.stats(workId: model.workId))
+            }
             if details.can(.editBookInfo) {
                 manageRow("editor_work_settings", systemImage: "slider.horizontal.3") {
                     navigator.open(.workSettings(workId: model.workId))

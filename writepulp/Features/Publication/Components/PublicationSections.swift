@@ -100,8 +100,8 @@ struct PublicationOverview: View {
                     }
                 }
             }
-            if !publication.similarPublications.isEmpty {
-                similar
+            if !publication.related.isEmpty {
+                RecommendationsView(related: publication.related, onOpen: onOpen)
             }
         }
     }
@@ -210,24 +210,6 @@ struct PublicationOverview: View {
             .accessibilityHint(Text("content_detail_go_to_community"))
         }
         .buttonStyle(PressableButtonStyle())
-    }
-
-    private var similar: some View {
-        section("content_detail_similar_publications") {
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 12) {
-                    ForEach(publication.similarPublications) { item in
-                        Button { onOpen(.publication(id: item.uuid)) } label: {
-                            PublicationCard(content: item.cardContent, coverHeight: 140)
-                                .frame(width: 160)
-                        }
-                        .buttonStyle(PressableButtonStyle())
-                    }
-                }
-                .padding(.vertical, 4)
-                .padding(.horizontal, 1)
-            }
-        }
     }
 
     private func section<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {

@@ -211,10 +211,9 @@ struct ProfileView: View {
         } else {
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(Array(model.works.items.enumerated()), id: \.element.id) { index, publication in
-                    Button { onOpen(.publication(id: publication.uuid)) } label: {
+                    PublicationLink(id: publication.uuid, place: CardPlace(surface: .profile, position: index), onOpen: onOpen) {
                         PublicationCard(content: publication.cardContent)
                     }
-                    .buttonStyle(PressableButtonStyle())
                     .onAppear {
                         if index >= model.works.items.count - 4 { Task { await model.loadMoreWorks() } }
                     }

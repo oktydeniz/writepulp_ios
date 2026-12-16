@@ -30,7 +30,7 @@ final class MagazineReaderViewModel {
     private let session: ReadingSessionTracker
     private let initialChapterId: String?
     private let asEditor: Bool
-    @ObservationIgnored private var throttle = ProgressThrottle()
+    private let progressSaver: ReadingProgressSaver
     private var loadingIds: Set<String> = []
     private var viewedIds: Set<String> = []
 
@@ -40,6 +40,9 @@ final class MagazineReaderViewModel {
         self.initialChapterId = chapterId
         self.service = service
         session = ReadingSessionTracker(service: service)
+        progressSaver = ReadingProgressSaver { sectionId, percent in
+            Task { await service.recordProgress(publicationId: publicationId, sectionId: sectionId, percent: percent) }
+        }
     }
 
     var chapters: [ReaderChapterSummary] { chaptersList?.ordered ?? [] }
@@ -107,22 +110,25 @@ final class MagazineReaderViewModel {
     func recordProgress(_ percent: Double, pageId: String) {
         if pageId == currentSummary?.id { session.onProgress(percent) }
         guard pageId == currentSummary?.id, let page = pages[pageId]?.content,
-              !page.isOwner, !asEditor, page.isAccessible, throttle.shouldSend(percent) else { return }
-        let service = service
-        Task { await service.recordProgress(publicationId: publicationId, sectionId: pageId, percent: percent) }
+              !page.isOwner, !asEditor, page.isAccessible else { return }
+        progressSaver.onProgress(pageId, percent: percent)
     }
 
     /// Reading offline content that will earn coins once synced; the reader shows a note.
     var isRecordingOffline: Bool { service.offlineReading.isRecording }
 
-    func pauseSession() { session.pause() }
+    func pauseSession() {
+        progressSaver.flush()
+        session.pause()
+    }
+
     func resumeSession() { session.resume() }
 
     // MARK: - Private
 
     private func store(_ page: ReaderChapter) {
         pages[page.id] = LoadedPage(content: page, document: EditorDocument.parse(page.body))
-        if page.id == currentSummary?.id { throttle.reset(to: page.userProgress) }
+        if page.id == currentSummary?.id { progressSaver.open(page.id, percent: page.userProgress) }
     }
 
     /// The page shown becomes the "last read" one even before it is scrolled (see BookReaderViewModel.apply).
@@ -143,7 +149,7 @@ final class MagazineReaderViewModel {
 
     private func pageChanged() {
         guard let summary = currentSummary, let list = chaptersList else { return }
-        throttle.reset(to: pages[summary.id]?.content.userProgress ?? summary.userProgress)
+        progressSaver.open(summary.id, percent: pages[summary.id]?.content.userProgress ?? summary.userProgress)
         session.update(publicationId: publicationId, sectionId: summary.id, enabled: list.earnsCoins && !asEditor)
         Task {
             await loadPageIfNeeded(summary)

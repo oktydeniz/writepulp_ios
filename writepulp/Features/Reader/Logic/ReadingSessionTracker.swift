@@ -317,20 +317,58 @@ final class OfflineReadingRecorder {
     }
 }
 
-/// Progress is sent at most every 3.5s and only after moving at least 2%.
-struct ProgressThrottle {
-    private var lastSent = Date.distantPast
-    private var lastValue: Double = 0
+/// Saves how far a section was read while it is scrolled: at most every 3.5s and only after moving
+/// 2%, but the last position is never dropped. It is saved once the pause is over, or by `flush`
+/// when the reader leaves the section or the screen.
+@MainActor
+final class ReadingProgressSaver {
+    private static let interval: TimeInterval = 3.5
 
-    mutating func reset(to value: Double?) {
-        lastSent = .distantPast
-        lastValue = value ?? 0
+    private let save: (_ sectionId: String, _ percent: Double) -> Void
+    private var sectionId: String?
+    private var savedAt = Date.distantPast
+    private var savedPercent: Double = 0
+    private var pending: Double?
+    private var waiting: Task<Void, Never>?
+
+    init(save: @escaping (_ sectionId: String, _ percent: Double) -> Void) {
+        self.save = save
     }
 
-    mutating func shouldSend(_ percent: Double, now: Date = Date()) -> Bool {
-        guard now.timeIntervalSince(lastSent) >= 3.5, abs(percent - lastValue) >= 2 else { return false }
-        lastSent = now
-        lastValue = percent
-        return true
+    /// A section was opened with `percent` already saved for it; the previous one's last position is saved.
+    func open(_ sectionId: String, percent: Double?) {
+        flush()
+        self.sectionId = sectionId
+        savedAt = .distantPast
+        savedPercent = percent ?? 0
+    }
+
+    func onProgress(_ sectionId: String, percent: Double, now: Date = Date()) {
+        if sectionId != self.sectionId { open(sectionId, percent: nil) }
+        // Progress never goes down, so scrolling back up doesn't replace a further position.
+        let furthest = max(percent, pending ?? 0)
+        let reachedEnd = furthest >= 100 && savedPercent < 100
+        guard abs(furthest - savedPercent) >= 2 || reachedEnd else { return }
+        pending = furthest
+        let wait = Self.interval - now.timeIntervalSince(savedAt)
+        if wait <= 0 {
+            flush(now: now)
+        } else if waiting == nil {
+            waiting = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(wait))
+                guard !Task.isCancelled else { return }
+                self?.flush()
+            }
+        }
+    }
+
+    func flush(now: Date = Date()) {
+        waiting?.cancel()
+        waiting = nil
+        guard let sectionId, let percent = pending else { return }
+        pending = nil
+        savedAt = now
+        savedPercent = percent
+        save(sectionId, percent)
     }
 }

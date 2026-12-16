@@ -201,6 +201,7 @@ struct ReaderArticle: Decodable, Identifiable, ReaderAccess {
     let title: String
     let body: String?
     let userProgress: Double?
+    let isFree: Bool
     let isOwner: Bool
     let hasFreeAccess: Bool
     let isInLibrary: Bool
@@ -208,8 +209,11 @@ struct ReaderArticle: Decodable, Identifiable, ReaderAccess {
     let reaction: ReactionType?
     let publication: ReaderPublicationSummary
 
+    /// A locked article comes without its text.
+    var isAccessible: Bool { isOwner || isInLibrary || hasFreeAccess || isFree }
+
     enum CodingKeys: String, CodingKey {
-        case id, title, body, userProgress, isOwner, hasFreeAccess, isInLibrary, isBookmarked, reaction, publication
+        case id, title, body, userProgress, isFree, isOwner, hasFreeAccess, isInLibrary, isBookmarked, reaction, publication
     }
 
     init(from decoder: Decoder) throws {
@@ -218,6 +222,7 @@ struct ReaderArticle: Decodable, Identifiable, ReaderAccess {
         title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
         body = try c.decodeIfPresent(String.self, forKey: .body)
         userProgress = try c.decodeIfPresent(Double.self, forKey: .userProgress)
+        isFree = try c.decodeIfPresent(Bool.self, forKey: .isFree) ?? false
         isOwner = try c.decodeIfPresent(Bool.self, forKey: .isOwner) ?? false
         hasFreeAccess = try c.decodeIfPresent(Bool.self, forKey: .hasFreeAccess) ?? false
         isInLibrary = try c.decodeIfPresent(Bool.self, forKey: .isInLibrary) ?? false

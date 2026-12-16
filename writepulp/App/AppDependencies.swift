@@ -42,11 +42,11 @@ final class AppDependencies {
         profileService = ProfileService(api: apiClient, session: storage.session)
         collectionsService = CollectionsService(api: apiClient)
         searchService = SearchService(api: apiClient, session: storage.session)
-        pocketService = PocketService(api: apiClient)
         publicationService = PublicationService(api: apiClient, session: storage.session)
         let downloadStore = DownloadStore()
         networkMonitor = NetworkMonitor()
         readerService = ReaderService(api: apiClient, session: storage.session, offline: downloadStore)
+        pocketService = PocketService(api: apiClient, reader: readerService)
         downloadManager = DownloadManager(
             store: downloadStore,
             api: apiClient,

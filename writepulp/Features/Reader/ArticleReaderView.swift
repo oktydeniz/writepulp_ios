@@ -11,6 +11,7 @@ struct ArticleReaderView: View {
     let onOpen: (MainRoute) -> Void
     let onSignIn: () -> Void
 
+    @Environment(\.dismiss) private var dismiss
     @Environment(ReaderPreferences.self) private var preferences
     @Environment(\.colorScheme) private var colorScheme
 
@@ -74,7 +75,9 @@ struct ArticleReaderView: View {
 
     @ViewBuilder
     private func content(_ style: ReaderStyle) -> some View {
-        if let article = model.article {
+        if let article = model.article, !article.isAccessible {
+            ReaderLockedView(theme: style.theme) { dismiss() }
+        } else if let article = model.article {
             ReaderScrollView(
                 restoreKey: article.id,
                 initialProgress: article.userProgress ?? 0,
@@ -146,6 +149,10 @@ struct ArticleReaderView: View {
                     onOpenProfile: { onOpen(.profile(userId: $0)) }
                 )
                 .environment(\.reviewsPalette, theme.reviewsPalette)
+            }
+
+            if let related = model.related, !related.isEmpty {
+                RecommendationsView(related: related, titleColor: theme.text, onOpen: onOpen)
             }
         }
         .padding(.top, 24)

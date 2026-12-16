@@ -66,6 +66,8 @@ struct ContinueReadingCard: View {
                     }
                 }
             }
+            // Without this the previous work's cover stays when the next one has none.
+            .id(item.publication.coverImg)
             .frame(width: 88, height: 88)
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }

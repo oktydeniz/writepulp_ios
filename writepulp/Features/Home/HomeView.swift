@@ -66,7 +66,7 @@ struct HomeView: View {
 
                 if isSignedIn, !feed.continueReading.isEmpty {
                     HomeSectionBlock(title: String(localized: "home_continue_reading")) {
-                        publicationCards(feed.continueReading)
+                        publicationCards(feed.continueReading, section: "continue_reading")
                     }
                 }
 
@@ -74,7 +74,7 @@ struct HomeView: View {
                     HomeSectionBlock(title: section.displayTitle) {
                         onOpen(.homeSection(key: section.key, title: section.displayTitle, type: feed.typeFilter))
                     } content: {
-                        publicationCards(section.items)
+                        publicationCards(section.items, section: section.key)
                     }
                 }
 
@@ -107,12 +107,11 @@ struct HomeView: View {
         .refreshable { await model.load() }
     }
 
-    private func publicationCards(_ cards: [PublicationFeedCard]) -> some View {
-        ForEach(cards) { card in
-            Button { onOpen(.publication(id: card.id)) } label: {
+    private func publicationCards(_ cards: [PublicationFeedCard], section: String) -> some View {
+        ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
+            PublicationLink(id: card.id, place: CardPlace(surface: .home, section: section, position: index), onOpen: onOpen) {
                 PublicationCard(content: card.cardContent).frame(width: 180)
             }
-            .buttonStyle(PressableButtonStyle())
         }
     }
 

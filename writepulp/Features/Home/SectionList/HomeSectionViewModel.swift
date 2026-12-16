@@ -40,6 +40,11 @@ final class HomeSectionViewModel {
         return false
     }
 
+    var sectionKey: String? {
+        if case .section(let key) = source { return key }
+        return nil
+    }
+
     var isEmpty: Bool { publications.isEmpty && authors.isEmpty }
 
     func loadFirstPage() async {

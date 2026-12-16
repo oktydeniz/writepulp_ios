@@ -21,7 +21,7 @@ final class BookReaderViewModel {
     private let session: ReadingSessionTracker
     private let initialChapterId: String?
     private let asEditor: Bool
-    @ObservationIgnored private var throttle = ProgressThrottle()
+    private let progressSaver: ReadingProgressSaver
     private var loadTask: Task<Void, Never>?
 
     init(publicationId: String, chapterId: String?, asEditor: Bool = false, service: ReaderService) {
@@ -30,6 +30,9 @@ final class BookReaderViewModel {
         self.initialChapterId = chapterId
         self.service = service
         session = ReadingSessionTracker(service: service)
+        progressSaver = ReadingProgressSaver { sectionId, percent in
+            Task { await service.recordProgress(publicationId: publicationId, sectionId: sectionId, percent: percent) }
+        }
     }
 
     var chapters: [ReaderChapterSummary] { chaptersList?.ordered ?? [] }
@@ -76,15 +79,18 @@ final class BookReaderViewModel {
 
     func recordProgress(_ percent: Double) {
         session.onProgress(percent)
-        guard let chapter, !chapter.isOwner, !asEditor, chapter.isAccessible, throttle.shouldSend(percent) else { return }
-        let service = service
-        Task { await service.recordProgress(publicationId: publicationId, sectionId: chapter.id, percent: percent) }
+        guard let chapter, !chapter.isOwner, !asEditor, chapter.isAccessible else { return }
+        progressSaver.onProgress(chapter.id, percent: percent)
     }
 
     /// Reading offline content that will earn coins once synced; the reader shows a note.
     var isRecordingOffline: Bool { service.offlineReading.isRecording }
 
-    func pauseSession() { session.pause() }
+    func pauseSession() {
+        progressSaver.flush()
+        session.pause()
+    }
+
     func resumeSession() { session.resume() }
 
     // MARK: - Loading
@@ -117,7 +123,7 @@ final class BookReaderViewModel {
     }
 
     private func apply(_ loaded: ReaderChapter) {
-        throttle.reset(to: loaded.userProgress)
+        progressSaver.open(loaded.id, percent: loaded.userProgress)
         chapter = loaded
         document = EditorDocument.parse(loaded.body)
         errorMessage = nil

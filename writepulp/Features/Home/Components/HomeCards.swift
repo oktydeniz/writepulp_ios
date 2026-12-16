@@ -8,13 +8,15 @@ import SwiftUI
 struct AuthorCard: View {
     let author: AuthorFeedCard
     var width: CGFloat? = 96
+    /// The reader shows it on its own theme.
+    var nameColor = AppColors.onBackground
 
     var body: some View {
         VStack(spacing: 0) {
             Avatar(imagePath: author.avatarImg, name: author.fullName, size: 72)
             Text(author.fullName)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(AppColors.onBackground)
+                .foregroundStyle(nameColor)
                 .lineLimit(1)
                 .padding(.top, 6)
             if let count = author.publicationCount {

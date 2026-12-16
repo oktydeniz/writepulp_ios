@@ -12,7 +12,10 @@ struct PocketView: View {
 
     @State private var model: PocketViewModel
 
-    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+    private let columns = [
+        GridItem(.flexible(), spacing: 12, alignment: .top),
+        GridItem(.flexible(), spacing: 12, alignment: .top),
+    ]
 
     init(service: PocketService, onOpen: @escaping (MainRoute) -> Void, onExplore: @escaping () -> Void) {
         self.onOpen = onOpen
@@ -43,7 +46,13 @@ struct PocketView: View {
                 header
 
                 if let lastRead = model.lastRead {
-                    ContinueReadingCard(item: lastRead) { onOpen(.publication(id: lastRead.id)) }
+                    ContinueReadingCard(item: lastRead) {
+                        onOpen(.reader(
+                            publicationId: lastRead.id,
+                            type: lastRead.publication.type,
+                            chapterId: lastRead.lastChapterUUID
+                        ))
+                    }
                 }
 
                 tabs
@@ -99,10 +108,9 @@ struct PocketView: View {
     private var grid: some View {
         LazyVGrid(columns: columns, spacing: 12) {
             ForEach(model.items) { item in
-                Button { onOpen(.publication(id: item.id)) } label: {
+                PublicationLink(id: item.id, place: CardPlace(surface: .library), onOpen: onOpen) {
                     PublicationCard(content: item.publication.cardContent, progress: item.progressPercent)
                 }
-                .buttonStyle(PressableButtonStyle())
                 .overlay(alignment: .topTrailing) { actionsMenu(item) }
             }
         }
@@ -122,7 +130,7 @@ struct PocketView: View {
                 }
             }
             if model.tab == .archived {
-                Button { Task { await model.move(item, to: .owned) } } label: {
+                Button { Task { await model.unarchive(item) } } label: {
                     Label("pocket_action_unarchive", systemImage: "tray.and.arrow.up")
                 }
             } else {

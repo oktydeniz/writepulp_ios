@@ -71,10 +71,13 @@ struct HomeSectionView: View {
                 }
             } else {
                 ForEach(Array(model.publications.enumerated()), id: \.element.id) { index, card in
-                    Button { onOpen(.publication(id: card.id)) } label: {
+                    PublicationLink(
+                        id: card.id,
+                        place: CardPlace(surface: .homeSection, section: model.sectionKey, position: index),
+                        onOpen: onOpen
+                    ) {
                         PublicationCard(content: card.cardContent)
                     }
-                    .buttonStyle(PressableButtonStyle())
                     .onAppear { loadMoreIfNeeded(index, count: model.publications.count) }
                 }
             }

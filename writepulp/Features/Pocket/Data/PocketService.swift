@@ -26,9 +26,11 @@ enum PocketAPI {
 @MainActor
 final class PocketService {
     private let api: APIClient
+    private let reader: ReaderService
 
-    nonisolated init(api: APIClient) {
+    nonisolated init(api: APIClient, reader: ReaderService) {
         self.api = api
+        self.reader = reader
     }
 
     func library() async throws -> Library {
@@ -41,5 +43,6 @@ final class PocketService {
 
     func resetProgress(publicationId: String) async throws {
         _ = try await api.send(PocketAPI.resetProgress(publicationId: publicationId))
+        await reader.forgetProgress(publicationId: publicationId)
     }
 }

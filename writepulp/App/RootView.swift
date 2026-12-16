@@ -61,6 +61,7 @@ struct RootView: View {
             }
         }
         .task {
+            ReaderEventTracker.shared.configure(api: dependencies.apiClient)
             PushNotifications.shared.configure(api: dependencies.apiClient, session: dependencies.storage.session)
             await dependencies.readerService.syncPendingProgress()
         }

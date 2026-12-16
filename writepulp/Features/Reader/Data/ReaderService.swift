@@ -34,14 +34,14 @@ enum ReaderAPI {
         return Endpoint(path: "sections/\(sectionId)/progress", method: .post, query: query)
     }
 
-    static func startSession(publicationId: String, sectionId: String) -> Endpoint<ReadingSession> {
+    static func startSession(publicationId: String, sectionId: String, trafficSource: String?) -> Endpoint<ReadingSession> {
         Endpoint(
             path: "reading/start/\(publicationId)/handle",
             method: .post,
             query: [
                 URLQueryItem(name: "sectionId", value: sectionId),
                 URLQueryItem(name: "deviceType", value: "MOBILE"),
-            ]
+            ] + (trafficSource.map { [URLQueryItem(name: "trafficSource", value: $0)] } ?? [])
         )
     }
 
@@ -196,10 +196,16 @@ final class ReaderService {
             pendingProgress.remove(sectionId: sectionId, ifAtMost: percent)
             await syncPendingProgress()
         } catch let error as APIError where error.isRetryable {
-            pendingProgress.store(sectionId: sectionId, percent: percent, userId: userId)
+            pendingProgress.store(publicationId: publicationId, sectionId: sectionId, percent: percent, userId: userId)
         } catch {
             // Rejected (e.g. no access anymore): retrying won't change that.
         }
+    }
+
+    /// The reader reset this publication's progress: what the device remembers of it goes too.
+    func forgetProgress(publicationId: String) async {
+        pendingProgress.remove(publicationId: publicationId)
+        await offline?.forgetProgress(publicationId: publicationId)
     }
 
     /// Sends what was recorded offline: progress, then reading time for coins.
@@ -260,10 +266,19 @@ final class ReaderService {
         }
     }
 
+    /// What to read next, under an article. nil when it can't be loaded.
+    func related(publicationId: String) async -> RelatedPublications? {
+        try? await api.send(PublicationAPI.related(id: publicationId))
+    }
+
     // MARK: Reading sessions
 
     func startSession(publicationId: String, sectionId: String) async throws -> ReadingSession {
-        try await api.send(ReaderAPI.startSession(publicationId: publicationId, sectionId: sectionId))
+        try await api.send(ReaderAPI.startSession(
+            publicationId: publicationId,
+            sectionId: sectionId,
+            trafficSource: ReaderEventTracker.shared.trafficSource(of: publicationId)
+        ))
     }
 
     func heartbeat(sessionId: String, sectionId: String, elapsedSeconds: Int) async throws -> ReadingSession {
@@ -397,6 +412,8 @@ private struct PendingProgressStore {
         let percent: Double
         let readAt: Date
         let userId: String
+        /// nil in entries saved by earlier app versions.
+        let publicationId: String?
     }
 
     private static let key = "reader_pending_progress_key"
@@ -411,10 +428,12 @@ private struct PendingProgressStore {
         defaults.set(try? JSONEncoder().encode(entries), forKey: Self.key)
     }
 
-    func store(sectionId: String, percent: Double, userId: String) {
+    func store(publicationId: String, sectionId: String, percent: Double, userId: String) {
         var entries = load()
         let previous = entries[sectionId].flatMap { $0.userId == userId ? $0.percent : nil } ?? 0
-        entries[sectionId] = Entry(sectionId: sectionId, percent: max(previous, percent), readAt: Date(), userId: userId)
+        entries[sectionId] = Entry(
+            sectionId: sectionId, percent: max(previous, percent), readAt: Date(), userId: userId, publicationId: publicationId
+        )
         save(entries)
     }
 
@@ -423,6 +442,10 @@ private struct PendingProgressStore {
         guard let entry = entries[sectionId], entry.percent <= percent else { return }
         entries[sectionId] = nil
         save(entries)
+    }
+
+    func remove(publicationId: String) {
+        save(load().filter { $0.value.publicationId != publicationId })
     }
 
     /// Entries of other accounts are dropped: progress belongs to whoever recorded it.

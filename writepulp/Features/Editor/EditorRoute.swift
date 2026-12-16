@@ -15,6 +15,8 @@ enum EditorRoute: Hashable {
     case work(id: String)
     /// Members of one work; the owner invites and manages them here.
     case team(workId: String)
+    /// How one work is read.
+    case stats(workId: String)
     /// Title, cover, categories and the other details of one work.
     case workSettings(workId: String)
     /// nil section: a new one.
@@ -50,6 +52,8 @@ struct EditorDestination: View {
             WorkManagerView(workId: id, service: service, navigator: navigator)
         case .team(let workId):
             WorkTeamView(workId: workId, service: service)
+        case .stats(let workId):
+            WorkStatsView(workId: workId, service: service)
         case .workSettings(let workId):
             WorkSettingsView(workId: workId, service: service, onSaved: navigator.pop)
         case .section(let workId, let sectionId):

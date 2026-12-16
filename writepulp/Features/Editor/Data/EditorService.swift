@@ -25,6 +25,10 @@ enum EditorAPI {
         )
     }
 
+    static func workStats(id: String) -> Endpoint<WorkStats> {
+        Endpoint(path: "dashboard/publications/\(id)/stats")
+    }
+
     static func createWork(_ request: WorkCreateRequest) -> Endpoint<SavedContent> {
         Endpoint(path: "publications", method: .post, body: request)
     }
@@ -110,6 +114,10 @@ final class EditorService {
 
     func workDetails(id: String, size: Int = 50) async throws -> WorkDetails {
         try await api.send(EditorAPI.workDetails(id: id, size: size))
+    }
+
+    func workStats(id: String) async throws -> WorkStats {
+        try await api.send(EditorAPI.workStats(id: id))
     }
 
     func categories() async throws -> [CategoryGroup] {

@@ -18,18 +18,22 @@ final class ArticleReaderViewModel {
     private(set) var isSaved = false
     private(set) var reactions: ReactionsViewModel?
     private(set) var reviews: ReviewsViewModel?
+    private(set) var related: RelatedPublications?
     var toastMessage: String?
 
     private let asEditor: Bool
     private let service: ReaderService
     private let session: ReadingSessionTracker
-    @ObservationIgnored private var throttle = ProgressThrottle()
+    private let progressSaver: ReadingProgressSaver
 
     init(publicationId: String, asEditor: Bool = false, service: ReaderService) {
         self.publicationId = publicationId
         self.asEditor = asEditor
         self.service = service
         session = ReadingSessionTracker(service: service)
+        progressSaver = ReadingProgressSaver { sectionId, percent in
+            Task { await service.recordProgress(publicationId: publicationId, sectionId: sectionId, percent: percent) }
+        }
     }
 
     var isSignedIn: Bool { service.isSignedIn }
@@ -45,7 +49,7 @@ final class ArticleReaderViewModel {
         defer { isLoading = false }
         do {
             let loaded = try await service.article(publicationId: publicationId)
-            throttle.reset(to: loaded.userProgress)
+            progressSaver.open(loaded.id, percent: loaded.userProgress)
             article = loaded
             document = EditorDocument.parse(loaded.body)
             isSaved = loaded.isBookmarked
@@ -57,10 +61,15 @@ final class ArticleReaderViewModel {
                 session: { (service.isSignedIn, service.currentUserId) }
             )
             session.update(publicationId: publicationId, sectionId: loaded.id, enabled: loaded.earnsCoins && !asEditor)
+            if related == nil {
+                Task { related = await service.related(publicationId: publicationId) }
+            }
             if !loaded.isOwner, !asEditor {
                 let publicationId = publicationId
                 // Stamp the open as read, like BookReaderViewModel.apply.
-                Task { await service.recordProgress(publicationId: publicationId, sectionId: loaded.id, percent: 0) }
+                if loaded.isAccessible {
+                    Task { await service.recordProgress(publicationId: publicationId, sectionId: loaded.id, percent: 0) }
+                }
                 Task { await service.incrementView(sectionId: loaded.id) }
             }
         } catch APIError.cancelled {
@@ -83,15 +92,18 @@ final class ArticleReaderViewModel {
 
     func recordProgress(_ percent: Double) {
         session.onProgress(percent)
-        guard let article, !article.isOwner, !asEditor, throttle.shouldSend(percent) else { return }
-        let service = service
-        Task { await service.recordProgress(publicationId: publicationId, sectionId: article.id, percent: percent) }
+        guard let article, !article.isOwner, !asEditor, article.isAccessible else { return }
+        progressSaver.onProgress(article.id, percent: percent)
     }
 
     /// Reading offline content that will earn coins once synced; the reader shows a note.
     var isRecordingOffline: Bool { service.offlineReading.isRecording }
 
-    func pauseSession() { session.pause() }
+    func pauseSession() {
+        progressSaver.flush()
+        session.pause()
+    }
+
     func resumeSession() { session.resume() }
 }
 

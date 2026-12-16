@@ -59,13 +59,10 @@ struct SearchResultsView: View {
             ScrollView {
                 LazyVStack(spacing: 12) {
                     ForEach(Array(model.results.items.enumerated()), id: \.element.id) { index, item in
-                        Button { onOpen(item.route) } label: {
-                            SearchResultRow(item: item)
-                        }
-                        .buttonStyle(PressableButtonStyle())
-                        .onAppear {
-                            if index >= model.results.items.count - 4 { Task { await model.loadMore() } }
-                        }
+                        row(item, position: index)
+                            .onAppear {
+                                if index >= model.results.items.count - 4 { Task { await model.loadMore() } }
+                            }
                     }
                     if model.isLoadingMore {
                         ProgressView().padding(12)
@@ -76,6 +73,19 @@ struct SearchResultsView: View {
             }
             .scrollDismissesKeyboard(.immediately)
             .refreshable { await model.refresh() }
+        }
+    }
+
+    /// People aren't works: their visits are counted on the profile.
+    @ViewBuilder
+    private func row(_ item: SearchResultItem, position: Int) -> some View {
+        if item.type == .user {
+            Button { onOpen(item.route) } label: { SearchResultRow(item: item) }
+                .buttonStyle(PressableButtonStyle())
+        } else {
+            PublicationLink(id: item.id, place: CardPlace(surface: .search, position: position), onOpen: onOpen) {
+                SearchResultRow(item: item)
+            }
         }
     }
 }

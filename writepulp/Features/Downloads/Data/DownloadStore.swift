@@ -63,6 +63,11 @@ actor DownloadStore {
         try? JSONEncoder().encode(all).write(to: url, options: .atomic)
     }
 
+    /// After "reset progress": the old percent must not come back when the copy is read offline.
+    func forgetProgress(publicationId: String) {
+        try? fileManager.removeItem(at: directory(publicationId).appendingPathComponent("progress.json"))
+    }
+
     // MARK: - Writing
 
     func makeDraft(publicationId: String) throws -> DownloadDraft {

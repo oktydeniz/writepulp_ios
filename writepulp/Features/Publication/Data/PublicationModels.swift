@@ -57,6 +57,9 @@ struct PublicationDetail: Decodable {
     let collections: [CollectionRef]
     let isSupportedWithAI: Bool
     let similarPublications: [SimilarPublication]
+    /// Missing from an older server, as alsoFollowedAuthors.
+    let alsoReadPublications: [SimilarPublication]?
+    let alsoFollowedAuthors: [RelatedPublications.Author]?
     let translations: [WorkTranslation]?
     /// The viewer's age (or unknown birthday) doesn't allow this content; the server also blanks the summary.
     let needRestriction: Bool?
@@ -64,6 +67,14 @@ struct PublicationDetail: Decodable {
 
     struct LibraryItemRef: Decodable {
         let uuid: String
+    }
+
+    var related: RelatedPublications {
+        RelatedPublications(
+            similarPublications: similarPublications,
+            alsoReadPublications: alsoReadPublications ?? [],
+            alsoFollowedAuthors: alsoFollowedAuthors ?? []
+        )
     }
 
     var hasAccess: Bool { canManage || libraryItem != nil }
@@ -83,6 +94,36 @@ struct PublicationDetail: Decodable {
     var hasChapterList: Bool { sectionCount > 0 && !isSinglePage }
     var showsReviews: Bool { !isSinglePage }
     var isCoverWide: Bool { isSinglePage }
+}
+
+/// `data` of `publications/{id}/related`: suggestions next to a work.
+struct RelatedPublications: Decodable {
+    struct Author: Decodable, Identifiable {
+        let uuid: String
+        let fullName: String
+        let handle: String
+        let avatarImg: String?
+
+        var id: String { uuid }
+
+        var card: AuthorFeedCard {
+            AuthorFeedCard(id: uuid, fullName: fullName, handle: handle, avatarImg: avatarImg, publicationCount: nil)
+        }
+    }
+
+    let similarPublications: [SimilarPublication]
+    let alsoReadPublications: [SimilarPublication]
+    let alsoFollowedAuthors: [Author]
+
+    /// The two lists overlap; a work shown as similar isn't repeated.
+    var otherReads: [SimilarPublication] {
+        let similar = Set(similarPublications.map(\.uuid))
+        return alsoReadPublications.filter { !similar.contains($0.uuid) }
+    }
+
+    var isEmpty: Bool {
+        similarPublications.isEmpty && alsoReadPublications.isEmpty && alsoFollowedAuthors.isEmpty
+    }
 }
 
 struct SimilarPublication: Decodable, Identifiable {

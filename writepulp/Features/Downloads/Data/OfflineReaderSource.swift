@@ -8,10 +8,20 @@ import Foundation
 /// Downloaded content in the reader's own models, used when the server can't be reached.
 protocol OfflineReaderSource: AnyObject, Sendable {
     func chaptersList(publicationId: String) async -> ReaderChaptersList?
-    /// nil chapter: the one read last on this device, else the first downloaded one.
+    /// nil chapter: where the reader left off on this device, else the first downloaded one.
     func chapter(publicationId: String, chapterId: String?) async -> ReaderChapter?
     func article(publicationId: String) async -> ReaderArticle?
     func recordProgress(publicationId: String, sectionId: String, percent: Double) async
+    func forgetProgress(publicationId: String) async
+}
+
+/// Same rule as the backend's: the chapter read last or, once that is finished, the next unread one.
+/// `ids` are in reading order; nil if none of them was opened.
+func chapterToContinue(_ ids: [String], lastRead: String?, percent: (String) -> Double) -> String? {
+    guard let lastRead, let index = ids.firstIndex(of: lastRead) else { return nil }
+    func isFinished(_ id: String) -> Bool { percent(id) >= 98 }
+    guard isFinished(lastRead) else { return lastRead }
+    return ids[(index + 1)...].first { !isFinished($0) } ?? lastRead
 }
 
 extension DownloadStore: OfflineReaderSource {
@@ -43,7 +53,10 @@ extension DownloadStore: OfflineReaderSource {
         let progress = self.progress(publicationId: publicationId)
         let lastRead = progress.filter { entry in sections.contains { $0.id == entry.key } }
             .max { $0.value.readAt < $1.value.readAt }?.key
-        guard let section = sections.first(where: { $0.id == (chapterId ?? lastRead) })
+        let target = chapterId ?? chapterToContinue(
+            sections.map(\.id), lastRead: lastRead, percent: { progress[$0]?.percent ?? 0 }
+        )
+        guard let section = sections.first(where: { $0.id == target })
                 ?? (chapterId == nil ? sections.first : nil),
               let body = localizedBody(publicationId: publicationId, section: section) else { return nil }
 
@@ -180,6 +193,7 @@ extension ReaderArticle {
         self.title = title
         self.body = body
         self.userProgress = userProgress
+        isFree = true
         isOwner = false
         hasFreeAccess = true
         isInLibrary = earnsCoins

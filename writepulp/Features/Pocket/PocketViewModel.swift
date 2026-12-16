@@ -65,20 +65,34 @@ final class PocketViewModel {
         groups[status, default: []].insert(moved, at: 0)
         do {
             try await service.changeStatus(publicationId: item.id, to: status)
+            // An archived work leaves the "continue reading" card.
+            await load()
         } catch {
             groups = previous
             toastMessage = error.localizedDescription
         }
     }
 
+    /// Takes a work out of the archive, back to where it was; the backend applies the same rule.
+    func unarchive(_ item: LibraryItem) async {
+        let status: LibraryStatus = item.progressPercent >= 99 ? .completed : item.progressPercent > 0 ? .reading : .owned
+        await move(item, to: status)
+    }
+
+    /// Zeroes the work and moves it to "owned", as the backend does.
     func resetProgress(_ item: LibraryItem) async {
         let previous = groups
+        var reset = item
+        reset.progressPercent = 0
+        reset.status = .owned
         for key in groups.keys {
-            guard let index = groups[key]?.firstIndex(where: { $0.id == item.id }) else { continue }
-            groups[key]?[index].progressPercent = 0
+            groups[key]?.removeAll { $0.id == item.id }
         }
+        groups[.owned, default: []].insert(reset, at: 0)
         do {
             try await service.resetProgress(publicationId: item.id)
+            // It may have been the one on the "continue reading" card.
+            await load()
         } catch {
             groups = previous
             toastMessage = error.localizedDescription

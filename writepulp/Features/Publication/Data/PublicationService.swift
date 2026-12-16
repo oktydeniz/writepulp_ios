@@ -12,6 +12,10 @@ enum PublicationAPI {
         Endpoint(path: "publications/\(id)")
     }
 
+    static func related(id: String) -> Endpoint<RelatedPublications> {
+        Endpoint(path: "publications/\(id)/related")
+    }
+
     static func incrementView(id: String) -> Endpoint<EmptyResponse> {
         Endpoint(path: "publications/\(id)/view", method: .post)
     }
