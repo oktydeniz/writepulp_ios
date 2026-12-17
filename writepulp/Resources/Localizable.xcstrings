@@ -6720,6 +6720,210 @@
         }
       }
     },
+    "editor_team_share_accept" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kabul et"
+          }
+        }
+      }
+    },
+    "editor_team_share_change" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change share"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payı değiştir"
+          }
+        }
+      }
+    },
+    "editor_team_share_current %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earnings share: %lld%%"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kazanç payı: %%%lld"
+          }
+        }
+      }
+    },
+    "editor_team_share_decline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decline"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reddet"
+          }
+        }
+      }
+    },
+    "editor_team_share_explainer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each sale sends 70% of what the reader paid to the author side. Team members’ shares come out of that; the owner keeps the rest."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her satışta okurun ödediğinin %70’i yazar tarafına gider. Ekip üyelerinin payı bu tutardan ayrılır, kalanı eser sahibinde kalır."
+          }
+        }
+      }
+    },
+    "editor_team_share_invite_hint %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Percent of the author side (70% of each sale) for this person. It applies once they accept. Suggested for this role: %lld%%."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yazar payının (satışın %%70’i) yüzde kaçı bu kişiye gitsin? Daveti kabul edince geçerli olur. Bu rol için öneri: %%%lld."
+          }
+        }
+      }
+    },
+    "editor_team_share_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earnings share"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kazanç payı"
+          }
+        }
+      }
+    },
+    "editor_team_share_offer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offer"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teklif et"
+          }
+        }
+      }
+    },
+    "editor_team_share_offer_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It applies to later sales once they accept. Offering their current share again withdraws a pending offer."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kişi kabul edince sonraki satışlarda geçerli olur. Şu anki payını yeniden girersen bekleyen teklif geri alınır."
+          }
+        }
+      }
+    },
+    "editor_team_share_owner_keeps %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Owner keeps %lld%% of the author side"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eser sahibine kalan: yazar payının %%%lld kadarı"
+          }
+        }
+      }
+    },
+    "editor_team_share_pending %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offered %lld%%, awaiting answer"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teklif: %%%lld, onay bekliyor"
+          }
+        }
+      }
+    },
+    "editor_team_share_title %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share for %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ için pay"
+          }
+        }
+      }
+    },
     "editor_text_color" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -12,6 +12,8 @@ struct WorkTeamView: View {
     @State private var model: WorkTeamViewModel
     @State private var isInviting = false
     @State private var pendingRemoval: WorkCollaborator?
+    @State private var sharing: WorkCollaborator?
+    @Environment(SessionStore.self) private var session
 
     init(workId: String, service: EditorService) {
         _model = State(initialValue: WorkTeamViewModel(workId: workId, service: service))
@@ -45,8 +47,13 @@ struct WorkTeamView: View {
         .loadingOverlay(model.isWorking)
         .toast($model.toastMessage)
         .sheet(isPresented: $isInviting) {
-            InviteCollaboratorSheet { handle, role in
-                await model.invite(handle: handle, role: role)
+            InviteCollaboratorSheet { handle, role, share in
+                await model.invite(handle: handle, role: role, sharePercent: share)
+            }
+        }
+        .sheet(item: $sharing) { member in
+            ShareOfferSheet(member: member) { percent in
+                await model.offerShare(percent, to: member)
             }
         }
         .alert("editor_team_remove_title", isPresented: removalBinding, presenting: pendingRemoval) { member in
@@ -74,6 +81,16 @@ struct WorkTeamView: View {
                 } else {
                     ForEach(model.members) { row($0) }
                 }
+            } header: {
+                if !model.members.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("editor_team_share_explainer")
+                        Text("editor_team_share_owner_keeps \(model.ownerSharePercent)")
+                            .fontWeight(.semibold)
+                    }
+                    .textCase(nil)
+                    .padding(.bottom, 4)
+                }
             } footer: {
                 if model.isOwner { Text("editor_team_footer") }
             }
@@ -83,6 +100,43 @@ struct WorkTeamView: View {
     }
 
     private func row(_ member: WorkCollaborator) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            memberLine(member)
+            shareLine(member)
+        }
+    }
+
+    /// The member's share of the author's earnings, a pending offer, and what the viewer can do about it.
+    private func shareLine(_ member: WorkCollaborator) -> some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("editor_team_share_current \(member.sharePercent)")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(AppColors.onSurface)
+                if let pending = member.proposedSharePercent {
+                    Text("editor_team_share_pending \(pending)")
+                        .font(.system(size: 12))
+                        .foregroundStyle(AppColors.primary)
+                }
+            }
+            Spacer(minLength: 4)
+            if model.isOwner {
+                Button("editor_team_share_change") { sharing = member }
+                    .font(.system(size: 13, weight: .medium))
+                    .buttonStyle(.borderless)
+            } else if member.id == session.userId, member.proposedSharePercent != nil {
+                Button("editor_team_share_decline") { Task { await model.answerShare(accept: false) } }
+                    .font(.system(size: 13))
+                    .buttonStyle(.borderless)
+                Button("editor_team_share_accept") { Task { await model.answerShare(accept: true) } }
+                    .font(.system(size: 13, weight: .semibold))
+                    .buttonStyle(.borderless)
+            }
+        }
+        .padding(.leading, 52)
+    }
+
+    private func memberLine(_ member: WorkCollaborator) -> some View {
         HStack(spacing: 12) {
             Avatar(imagePath: member.avatarImg, name: member.fullName)
             VStack(alignment: .leading, spacing: 2) {
@@ -135,11 +189,12 @@ struct WorkTeamView: View {
 /// Invites someone by handle; they join once they accept the notification.
 private struct InviteCollaboratorSheet: View {
     /// true once the invitation went out and the sheet can close.
-    let onInvite: (_ handle: String, _ role: CollaboratorRole) async -> Bool
+    let onInvite: (_ handle: String, _ role: CollaboratorRole, _ sharePercent: Int) async -> Bool
 
     @Environment(\.dismiss) private var dismiss
     @State private var handle = ""
     @State private var role = CollaboratorRole.translator
+    @State private var share = CollaboratorRole.translator.suggestedSharePercent
     @State private var isSending = false
 
     var body: some View {
@@ -155,7 +210,13 @@ private struct InviteCollaboratorSheet: View {
                 } footer: {
                     Text(role.hint)
                 }
+                Section {
+                    ShareField(percent: $share)
+                } footer: {
+                    Text("editor_team_share_invite_hint \(role.suggestedSharePercent)")
+                }
             }
+            .onChange(of: role) { _, newRole in share = newRole.suggestedSharePercent }
             .navigationTitle("editor_team_invite")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -169,7 +230,7 @@ private struct InviteCollaboratorSheet: View {
                         Button("editor_team_send") {
                             Task {
                                 isSending = true
-                                let sent = await onInvite(handle, role)
+                                let sent = await onInvite(handle, role, share)
                                 isSending = false
                                 if sent { dismiss() }
                             }
@@ -183,7 +244,84 @@ private struct InviteCollaboratorSheet: View {
     }
 }
 
+/// The owner offers a new share; the member accepts it before it counts.
+private struct ShareOfferSheet: View {
+    let member: WorkCollaborator
+    let onOffer: (Int) async -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var percent: Int
+
+    init(member: WorkCollaborator, onOffer: @escaping (Int) async -> Void) {
+        self.member = member
+        self.onOffer = onOffer
+        _percent = State(initialValue: member.proposedSharePercent ?? member.sharePercent)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    ShareField(percent: $percent)
+                } footer: {
+                    Text("editor_team_share_offer_hint")
+                }
+            }
+            .navigationTitle(Text("editor_team_share_title \(member.fullName)"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("editor_team_share_offer") {
+                        Task {
+                            await onOffer(percent)
+                            dismiss()
+                        }
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+}
+
+/// A whole percent from 0 to 100.
+private struct ShareField: View {
+    @Binding var percent: Int
+
+    var body: some View {
+        Stepper(value: $percent, in: 0...100) {
+            HStack {
+                Text("editor_team_share_label")
+                Spacer()
+                TextField("", value: $percent, format: .number)
+                    .keyboardType(.numberPad)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 48)
+                    .onChange(of: percent) { _, value in
+                        if value < 0 || value > 100 { percent = min(100, max(0, value)) }
+                    }
+                Text(verbatim: "%")
+            }
+        }
+    }
+}
+
 extension CollaboratorRole {
+    /// Starting point for a member's share when the owner picks a role, as on the web.
+    /// Only a suggestion: the owner can change it.
+    var suggestedSharePercent: Int {
+        switch self {
+        case .coAuthor: 50
+        case .translator: 25
+        case .editor: 15
+        case .contributor: 10
+        case .viewerAuthor: 0
+        }
+    }
+
     var label: LocalizedStringKey {
         switch self {
         case .coAuthor: "editor_role_co_author"

@@ -65,6 +65,19 @@ enum EditorAPI {
         )
     }
 
+    /// The owner offers a member a share; it applies once the member accepts it.
+    static func proposeShare(workId: String, userId: String, percent: Int) -> Endpoint<EmptyResponse> {
+        Endpoint(
+            path: "publications/\(workId)/collaborators/\(userId)/share",
+            method: .patch,
+            query: [URLQueryItem(name: "percent", value: String(percent))]
+        )
+    }
+
+    static func answerShare(workId: String, accept: Bool) -> Endpoint<EmptyResponse> {
+        Endpoint(path: "publications/\(workId)/collaborators/share/\(accept ? "accept" : "reject")", method: .patch)
+    }
+
     static func removeCollaborator(workId: String, userId: String) -> Endpoint<EmptyResponse> {
         Endpoint(path: "publications/\(workId)/collaborators/\(userId)", method: .delete)
     }
@@ -150,9 +163,17 @@ final class EditorService {
         try await api.send(EditorAPI.createTranslation(workId: workId, request)).id
     }
 
-    func inviteCollaborator(workId: String, handle: String, role: CollaboratorRole) async throws {
-        let request = CollaboratorInviteRequest(targetUserHandle: handle, role: role)
+    func inviteCollaborator(workId: String, handle: String, role: CollaboratorRole, sharePercent: Int) async throws {
+        let request = CollaboratorInviteRequest(targetUserHandle: handle, role: role, sharePercent: sharePercent)
         _ = try await api.send(EditorAPI.inviteCollaborator(workId: workId, request))
+    }
+
+    func proposeShare(workId: String, userId: String, percent: Int) async throws {
+        _ = try await api.send(EditorAPI.proposeShare(workId: workId, userId: userId, percent: percent))
+    }
+
+    func answerShare(workId: String, accept: Bool) async throws {
+        _ = try await api.send(EditorAPI.answerShare(workId: workId, accept: accept))
     }
 
     func setCollaboratorRole(workId: String, userId: String, _ role: CollaboratorRole) async throws {

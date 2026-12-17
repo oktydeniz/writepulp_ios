@@ -217,14 +217,36 @@ struct WorkCollaborator: Decodable, Identifiable, Hashable {
     let avatarImg: String?
     let handle: String
     let fullName: String
+    /// Percent of the author's side of each sale; the owner keeps the rest.
+    var sharePercent: Int = 0
+    /// A new share the owner offered, waiting for this member's answer.
+    var proposedSharePercent: Int?
 
     var id: String { uuid }
+
+    private enum CodingKeys: String, CodingKey {
+        case uuid, role, avatarImg, handle, fullName, sharePercent, proposedSharePercent
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        uuid = try c.decode(String.self, forKey: .uuid)
+        role = try c.decode(CollaboratorRole.self, forKey: .role)
+        avatarImg = try c.decodeIfPresent(String.self, forKey: .avatarImg)
+        handle = try c.decode(String.self, forKey: .handle)
+        fullName = try c.decode(String.self, forKey: .fullName)
+        // Older backends don't send shares.
+        sharePercent = try c.decodeIfPresent(Int.self, forKey: .sharePercent) ?? 0
+        proposedSharePercent = try c.decodeIfPresent(Int.self, forKey: .proposedSharePercent)
+    }
 }
 
 /// `POST publications/{id}/collaborators/invite`.
 struct CollaboratorInviteRequest: Encodable {
     let targetUserHandle: String
     let role: CollaboratorRole
+    /// Percent of the author's side of each sale offered with the invite.
+    let sharePercent: Int
 }
 
 /// `POST publications/{id}/translations`.
